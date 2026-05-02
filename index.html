@@ -53,7 +53,7 @@ canvas.addEventListener('pointermove', e => {
     const [a,b] = [...pts.values()];
     const d = dist(a,b), c = mid(a,b);
     const oldZoom = zoom;
-    zoom = Math.max(0.5, Math.min(5, zoom * (d/lastDist)));
+    zoom = Math.max(1, Math.min(5, zoom * (d/lastDist)));
     const r = zoom/oldZoom;
     ox = c.x - (c.x - ox) * r + (c.x - lastCenter.x);
     oy = c.y - (c.y - oy) * r + (c.y - lastCenter.y);

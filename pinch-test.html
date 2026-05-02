@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#222;}
+  canvas{display:block;width:100vw;height:100vh;touch-action:none;background:#fff;}
+  #log{position:fixed;top:0;left:0;right:0;background:rgba(0,0,0,.8);color:#0f0;font:11px monospace;padding:4px;pointer-events:none;}
+</style>
+</head>
+<body>
+<div id="log">touch the screen</div>
+<canvas id="c"></canvas>
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const log = document.getElementById('log');
+function L(s){ log.innerHTML = s + '<br>' + log.innerHTML.slice(0, 1000); }
+
+canvas.width = innerWidth; canvas.height = innerHeight;
+let zoom = 1, ox = 0, oy = 0;
+const pts = new Map();
+let lastDist = null, lastCenter = null;
+
+function draw(){
+  ctx.fillStyle='#fff'; ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.save(); ctx.translate(ox, oy); ctx.scale(zoom, zoom);
+  ctx.fillStyle='#6B5BD6';
+  for(let x=0;x<10;x++) for(let y=0;y<10;y++) ctx.fillRect(x*60,y*60,50,50);
+  ctx.restore();
+  ctx.fillStyle='#000'; ctx.font='14px monospace';
+  ctx.fillText(`zoom=${zoom.toFixed(2)} pts=${pts.size}`, 10, canvas.height-10);
+}
+draw();
+
+const dist = (a,b) => Math.hypot(a.x-b.x, a.y-b.y);
+const mid = (a,b) => ({x:(a.x+b.x)/2, y:(a.y+b.y)/2});
+
+canvas.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  pts.set(e.pointerId, {x:e.clientX, y:e.clientY});
+  L(`DOWN ${e.pointerType} active=${pts.size}`);
+  if(pts.size === 2){
+    const [a,b] = [...pts.values()];
+    lastDist = dist(a,b); lastCenter = mid(a,b);
+  }
+});
+canvas.addEventListener('pointermove', e => {
+  if(!pts.has(e.pointerId)) return;
+  e.preventDefault();
+  pts.set(e.pointerId, {x:e.clientX, y:e.clientY});
+  if(pts.size === 2){
+    const [a,b] = [...pts.values()];
+    const d = dist(a,b), c = mid(a,b);
+    const oldZoom = zoom;
+    zoom = Math.max(0.5, Math.min(5, zoom * (d/lastDist)));
+    const r = zoom/oldZoom;
+    ox = c.x - (c.x - ox) * r + (c.x - lastCenter.x);
+    oy = c.y - (c.y - oy) * r + (c.y - lastCenter.y);
+    lastDist = d; lastCenter = c;
+    L(`PINCH d=${d.toFixed(0)} zoom=${zoom.toFixed(2)}`);
+    draw();
+  } else if (pts.size === 1){
+    // single-finger pan
+    draw();
+  }
+});
+function up(e){
+  pts.delete(e.pointerId);
+  if(pts.size < 2){ lastDist = null; lastCenter = null; }
+  L(`UP active=${pts.size}`);
+}
+canvas.addEventListener('pointerup', up);
+canvas.addEventListener('pointercancel', up);
+</script>
+</body>
+</html>
